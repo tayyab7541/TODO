@@ -1,7 +1,4 @@
 import mongoose from "mongoose";
-import { type } from "node:os";
-import { title } from "node:process";
-
 const TODO=new mongoose.Schema({
     title:{
         type:String,
