@@ -5,12 +5,12 @@ import { title } from "node:process";
 const TODO=new mongoose.Schema({
     title:{
         type:String,
-        default:"",
+        default:"ToDo",
         trim:true
     },
     description:{
         type:String,
-        default:"",
+        default:"Web Application Development",
         trim:true
     },
     date:{

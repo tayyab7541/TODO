@@ -8,61 +8,92 @@
 </head>
 <body>
     <header>
-     </header>
+    </header>
+
     <div class="search">
-    <label for="search">Search</label>
-    <input type="search" id="search" name="search" placeholder="Search by Title">
+        <label for="search">Search</label>
+        <input type="search" id="search" name="search" placeholder="Search by Title">
     </div>
-    <div class="todo-container" >
+
+    <div class="todo-container">
         <% todos.forEach(t => { %>
         <div class="todo">
-            <h3><%= t.title%></h3>
+            <h3><%= t.title %></h3>
             <p><%= t.description %></p>
             <p><%= t.date %></p>
-            <button onclick='update(JSON.stringify(t))' >Edit</button>
-            <button onclick="remove('<%= t._id %>')" >Remove</button>
+            <button type="button" class="edit"
+                data-id="<%= t._id %>"
+                data-title="<%= t.title %>"
+                data-description="<%= t.description %>"
+                data-date="<%= t.date %>">Edit</button>
+            <button type="button" class="remove" data-id="<%= t._id %>">Remove</button>
         </div>
         <% }) %>
     </div>
 
-    <div class="update-todo">
-    </div>
-    
+    <form action="/todo" method="post">
+        <fieldset>
+            <div class="card_style">
+                <label for="title">Enter ToDo Title</label>
+                <input id="title" type="text" name="title" placeholder="Todo Title">
+            </div>
+             <div class="card_style">
+
+                <label for="description">Enter ToDo Description</label>
+                <textarea id="description" name="description" rows="5" cols="40" placeholder="Enter description"></textarea>
+            </div>
+             <div class="card_style">
+            <button type="submit">Add Todo</button>
+             </div>
+        </fieldset>
+    </form>
+
+    <div class="update-todo"></div>
+
     <script>
         const updateTodoContainer = document.querySelector(".update-todo");
 
-             document.querySelector("#search").addEventListener("keydown",console.log("This is listener"));
+        // ---- Search (filters by title, hides non-matching todos) ----
+        document.querySelector("#search").addEventListener("input", (e) => {
+            const q = e.target.value.trim().toLowerCase();
+            document.querySelectorAll(".todo-container .todo").forEach((item) => {
+                const title = item.querySelector("h3").textContent.toLowerCase();
+                item.style.display = title.includes(q) ? "" : "none";
+            });
+        });
 
-        function filtering(e)
-        {
-            console.log("inside the filtering method ");
-               let previous_todos=document.querySelectorAll("body .todo-container .todo");
-               let filtered=previous_todos.filter((item)=>{
-               if(e.target.value.toLowerCase()===item.firstChild().value.toLowerCase())
-                   return item;
-               });
-              
-                   previous_todos.forEach(item=>{
-                    if(!item.firstChild.value.includes(e.target.value))
-                    document.querySelector("body .todo-container").removeChild(item);
-                   });
-    
-        }  
+        // ---- Edit buttons ----
+        document.querySelectorAll(".edit").forEach((btn) => {
+            btn.addEventListener("click", () => update(btn.dataset));
+        });
 
+        // ---- Remove buttons ----
+        document.querySelectorAll(".remove").forEach((btn) => {
+            btn.addEventListener("click", () => remove(btn.dataset.id));
+        });
 
-     
-        function update({_id, title, description, date}) {
-            console.log(_id, title, description, date);
-            const formHtml = `
-                <form action="/todo/${_id}" method="post">
-                    <input type="text" name="title" value="${title}" placeholder="title">
-                    <textarea type="text" name="description" placeholder="description" rows="5" cols="40">${description}</textarea>
-                    <p>${date}</p>
-                    <input type="submit" value="Update">
-                </form>
-                <button onclick="closeUpdateBox()">Close</button>
-                `;
-            updateTodoContainer.innerHTML = formHtml;
+        function update({ id, title, description, date }) {
+            const form = document.createElement("form");
+            form.action = `/todo/${id}`;
+            form.method = "post";
+            form.innerHTML = `
+                <input type="text" name="title" placeholder="title">
+                <textarea name="description" placeholder="description" rows="5" cols="40"></textarea>
+                <p></p>
+                <input type="submit" value="Update">
+            `;
+
+            // Set values via the DOM so quotes/HTML in user text can't break the form
+            form.querySelector("input[name=title]").value = title;
+            form.querySelector("textarea").value = description;
+            form.querySelector("p").textContent = date;
+
+            const closeBtn = document.createElement("button");
+            closeBtn.type = "button";
+            closeBtn.textContent = "Close";
+            closeBtn.addEventListener("click", closeUpdateBox);
+
+            updateTodoContainer.replaceChildren(form, closeBtn);
             updateTodoContainer.style.display = "flex";
         }
 
@@ -71,9 +102,7 @@
         }
 
         async function remove(id) {
-            const res = await fetch(`/todo/${id}`, {
-                method: "DELETE"
-            });
+            const res = await fetch(`/todo/${id}`, { method: "DELETE" });
 
             if (res.ok) {
                 window.location.reload(); // Reloads the updated list from GET /
